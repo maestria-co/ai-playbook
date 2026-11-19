@@ -17,20 +17,51 @@ if it adds or strengthens a pass/fail signal that runs without a human.
 
 ## Start here (cold resume)
 
-**Status:** definition complete and merged. Implementation not started.
-**Next action:** Phase 2 — build the spec completeness evaluator.
+**Status:** definition merged. Phase 2 format designed 2026-11-19; the AC
+format edit is the next thing to write.
+**Next action:** Phase 2 step 1 — the tier + evidence format in
+`skills/task-plan/SKILL.md`.
 
 | | |
 |---|---|
-| Done | Phase 1 (#27), Phase 3 (ADR-003), all definition docs (#28), skill rename (#29) |
-| Next | **Phase 2** — per-task acceptance checks + the evaluator |
+| Done | Phase 1 (#27), Phase 3 (ADR-003), definition docs (#28), skill rename (#29), hooks to `.githooks` (#33) |
+| Designed, not built | **Phase 2** steps 1–3 — format decided, see the 2026-11-19 log entry |
 | Blocked | Phase 4 — `claude plugin eval` gated by early access |
-| Not started | Phase 2b, Phase 5 |
+| Not started | Phase 2 steps 4–5, Phase 2b, Phase 5 |
 
 Read in this order: ADR-002 Scope (what the goal actually is) → ADR-002
 "Tests are necessary and not sufficient" (the central idea) → Phase 2 below.
 
 ## Progress Log
+
+**2026-11-19 — Phase 2 format designed. Evidence replaces exit codes.**
+- Worked the AC format against real criteria from `../auth-api`, not invented
+  ones. Five of seven candidate criteria were satisfied by commands that
+  already existed (`npm test`, `npm run build`, `npm run format:check`).
+- **An exit code is not evidence.** Verified in auth-api:
+  `npx jest -t "<pattern that matches nothing>"` exits **0** with 91 tests
+  skipped and nothing run. A criterion naming a misspelled test name looks
+  permanently green. Same failure as `claude plugin eval` exiting 0 while
+  gated (2026-11-16) and as `core.hooksPath` pointing at a missing directory
+  (2026-11-19). Three unrelated tools, one lesson: **a command that ran
+  nothing must fail, and only a measurement proves it ran.**
+- So the criterion carries *evidence*, not a command: a measurement with a
+  baseline and a result. `npm test — baseline 300 tests / 299 passing,
+  result 330 / 329` passes; a result of 299 tests fails on the count alone.
+- **The evaluator writes both numbers, never the agent.** Baseline captured
+  at plan creation, result at verification. An agent that types its own
+  measurement rebuilds the self-grading problem one level down.
+- Checks live task-local at `.context/tasks/<ID>/checks/`, promoted to
+  `scripts/checks/` only when a second plan reaches for one. A check nobody
+  reuses dies with its task instead of accumulating as cruft.
+- Boundary that keeps this honest in a consumer repo: a task-local check is
+  **not** a product test. Product behavior belongs in the repo's own suite,
+  evidenced by `npm test`. Task-local checks are for non-product assertions
+  (a token-logging grep, a structural invariant, a migration proof).
+- Evaluator moved from step 5 to step 3. Steps that change behavior or gate
+  merges cannot ship before the thing that verifies them exists.
+- Goal B finding: `../auth-api` has **no lint script and no CI workflows**.
+  "The specs pass" there resolves to one developer's laptop. Phase 2b.
 
 **2026-11-17 — Definition complete, scope corrected twice.**
 - ADR-002 through ADR-006 written; all six original open questions closed.
@@ -146,18 +177,60 @@ The spec is the definition of done. `validate.py` is not and never will be:
 it proves nothing broke, not that the right thing was built. See ADR-002,
 "Two oracles, by lifetime."
 
-1. Extend the `task-plan` acceptance-criteria format so each criterion
-   carries a tier label — machine-checked or human-judged. Criteria that
-   claim to be machine-checked must name the command that checks them.
-2. Give a task a place to put its own checks, so a per-task check runs the
-   same way the standing ones do. Keep the runner shared with
-   `validate.py`; do not build a second test framework.
-3. Change the completion path so an agent cannot tick a machine-checked box
-   by self-assessment. The box is ticked by the exit code or not at all.
-   This is the point of the phase — today `task-plan` says to tick when
-   "verified with evidence," and the agent both produces and grades the
-   evidence.
-4. Add the graduation path: a per-task check that proves generally true
+**Step order revised 2026-11-19.** The evaluator moved from step 5 to step
+3: steps that change behavior or gate merges cannot ship before the thing
+that verifies them exists.
+
+1. Extend the `task-plan` acceptance-criteria format. Each criterion carries
+   a **tier** (machine / human) and, when machine, **evidence** — not merely
+   a command. Evidence is a measurement with a baseline and a result:
+
+   ```
+   - [ ] Existing behavior does not regress
+         tier: machine
+         check: npm test
+         baseline: 300 tests, 299 passing, 1 skipped
+         result:   330 tests, 329 passing, 1 skipped   ✅
+   ```
+
+   A result of `299 tests` fails on the count alone, no matter the exit code.
+   Block form under each checkbox, not a table column — before/after will not
+   fit a table row readably at seven criteria.
+
+   **Why a command alone is not enough.** Verified 2026-11-19 in
+   `../auth-api`: `npx jest -t "<pattern matching nothing>"` exits **0**,
+   91 tests skipped, nothing run. A criterion naming a misspelled test looks
+   permanently green forever. Only a measurement catches it.
+
+   **The evaluator writes `baseline` and `result`, never the agent.**
+   Baseline captured at plan creation, result at verification. An agent that
+   types its own measurement rebuilds self-grading one level down.
+
+2. Somewhere to write a check that does not exist yet. Default is
+   **task-local**: `.context/tasks/<ID>/checks/`. Promote to
+   `scripts/checks/` only when a second plan reaches for one — a check
+   nobody reuses should die with its task rather than accumulate as cruft.
+
+   **A task-local check is not a product test.** Product behavior belongs in
+   the repo's own suite, evidenced by `npm test`. Task-local checks are for
+   non-product assertions: a token-logging grep, a structural invariant, a
+   migration proof. Hold this line or the convention tells a consumer to
+   hide product tests in a docs folder.
+
+   Most criteria need no file at all. Five of seven real auth-api criteria
+   were satisfied by commands that already existed.
+
+3. **Build the spec completeness evaluator** (was step 5). The phase's
+   central deliverable. See the detailed spec below.
+
+4. Change the completion path so an agent cannot tick a machine-checked box
+   by self-assessment. The box is ticked by the recorded measurement or not
+   at all. Today `task-plan` says to tick when "verified with evidence"
+   (`skills/task-plan/SKILL.md:94`) and the agent both produces and grades
+   that evidence. Likely also touches `verification-checklist` and
+   `common-constraints`, where "done" actually gets declared.
+
+5. Add the graduation path: a per-task check that proves generally true
    moves into `validate.py` as a standing invariant.
 
 **Decided 2026-11-14: the planner writes a task's checks, not the coder.**
@@ -176,7 +249,11 @@ product manager.
    - a criterion carries no tier label
    - a machine-checked criterion names no command
    - a named command does not exist or cannot run
+   - **a command runs but does nothing** — zero tests matched, zero
+     assertions made. Verified real: see step 1. An exit code proves a
+     command did not fail; only a measurement proves it did something
    - any machine-checked command exits non-zero
+   - a result measurement regressed against its baseline
 
    And it must report human-judged criteria separately rather than omitting
    them. The honest output is "5 of 7 verified, 2 await review"; the
