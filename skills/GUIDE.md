@@ -33,6 +33,7 @@ Quick reference for selecting and composing skills in `skills/`.
 | Evaluating an agent system for design issues      | `agent-system-audit`          |
 | Reviewing code against quality standards          | `code-quality-rules`          |
 | Applying or citing SOLID, smells, patterns, laws  | `applying-design-principles`  |
+| Reviewing auth, OIDC, Ory, or personal-data changes | `auth-security-review`      |
 | Resolving context root for a monorepo/workspace   | `resolve-repo-context`        |
 | Formatting a spec as a Jira user story            | `jira-story`                  |
 | Formatting a spec as an Asana task                | `asana-story`                 |
@@ -377,6 +378,7 @@ All skills follow the conventions in `skills/_shared/conventions.md`:
 | `agent-system-audit`          | Evaluation report (in chat)                                  |
 | `code-quality-rules`          | Nothing (quality standards reference — loaded by reviewer)   |
 | `applying-design-principles`  | Nothing (principles reference — cited in findings and ADRs)  |
+| `auth-security-review`        | Findings report (in chat, or one pull request comment)       |
 | `resolve-repo-context`        | Nothing (returns structured JSON; run as explore sub-agent)  |
 | `task-plan-phase-investigation` | `plan.md` (investigation checklist + two-step seed)        |
 | `task-plan-phase-architecture` | `plan.md` Decisions section                                 |

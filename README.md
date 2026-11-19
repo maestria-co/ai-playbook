@@ -64,6 +64,7 @@ build-guide/      # Build guide documentation
 | `knowledge-graduation`   | Promote validated patterns to reusable skills | `skills/knowledge-graduation/SKILL.md`   |
 | `evaluate-skill`         | Evaluate a SKILL.md file for quality          | `skills/evaluate-skill/SKILL.md`         |
 | `applying-design-principles` | Apply and cite SOLID, code smells, design patterns, and software laws | `skills/applying-design-principles/SKILL.md` |
+| `auth-security-review`   | Review auth, OIDC, Ory, and personal-data changes against published standards | `skills/auth-security-review/SKILL.md` |
 
 **Skill selection guide:** `skills/GUIDE.md`
 
