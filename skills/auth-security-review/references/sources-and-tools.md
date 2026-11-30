@@ -36,8 +36,11 @@ Where every checklist item comes from, the off-the-shelf tools that sit beside t
 | Kratos secret rotation | https://www.ory.com/docs/kratos/guides/secret-key-rotation |
 | Kratos cookie settings | https://www.ory.com/docs/kratos/guides/configuring-cookies |
 | Kratos config schema | https://github.com/ory/kratos/blob/master/embedx/config.schema.json |
+| OpenID certified implementations (Hydra is listed as a certified OpenID Provider) | https://openid.net/certification/ |
 
 The docs index also points to an Ory Docs MCP server for looking up a single page.
+
+Hydra's certification covers Hydra's own code under the profiles it was tested with. It does not cover a deployment's config, its login and consent app, or its clients. That is why `SKILL.md` lists "Hydra is certified, so we are compliant" as a red flag.
 
 When a checklist item and the Ory docs for the pinned version disagree, the Ory docs win. Report the mismatch so the checklist gets fixed.
 
