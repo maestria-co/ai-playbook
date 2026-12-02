@@ -1,6 +1,6 @@
 ---
 name: auth-security-review
-description: Use when reviewing a pull request, diff, or codebase that touches authentication, authorization, sessions, cookies, tokens, OAuth 2.0, OpenID Connect (OIDC), Ory Kratos or Ory Hydra configuration, login or consent screens, logout, or personal data. Also use when asked "are we following OpenID Connect?", "is this auth change secure?", or "are we protecting people's data?".
+description: Use when reviewing a pull request, diff, or codebase that touches authentication, authorization, sessions, cookies, tokens, OAuth 2.0, OpenID Connect (OIDC), identity provider or authorization server configuration, login or consent screens, logout, or personal data. Also use when asked "are we following OpenID Connect?", "is this auth change secure?", or "are we protecting people's data?".
 user-invocable: true
 ---
 
@@ -19,7 +19,7 @@ A review from this skill is a list of leads a person must confirm. It is not pro
 - A pull request or diff touches any trigger in Step 1
 - Someone asks whether a service follows OAuth 2.0 or OpenID Connect
 - A new OAuth client, scope, role, permission, or token claim is added
-- Ory Kratos or Ory Hydra configuration changes
+- Identity provider or authorization server configuration changes
 - Personal data is added to a schema, token, log, or API response
 
 **Do not use it to replace these.** Each one does a job this skill cannot:
@@ -46,7 +46,7 @@ Look at what changed. The review applies when any of these is touched:
 - Middleware or guards that decide who may call what
 - Roles, permissions, scopes, audiences, token claims, or tenant checks
 - OAuth client registration or seeding scripts
-- Kratos or Hydra config, identity schemas, Docker Compose or deployment files for either
+- Identity provider or authorization server config, identity schemas, and the Docker Compose or deployment files for them
 - Secrets, keys, or environment variables that feed auth
 - Personal data: identity traits, token claims, logs, API responses, database columns
 
@@ -58,7 +58,8 @@ Read these before judging any code:
 
 - `.context/overview.md`, `.context/decisions.md` or `.context/decisions/`, `.context/domains/`
 - Any security roadmap, threat model, or accepted-risk list in the repository
-- The Kratos and Hydra configuration and the OAuth client definitions
+- The identity provider and authorization server configuration and the OAuth client definitions
+- Any product-specific auth skill or checklist the repository ships, such as a skill in `.claude/skills/`. Run its checks alongside these.
 
 Note for yourself: who the users are, which roles, scopes, and token claims exist, what each one allows, and which issues are already tracked. These are working notes. They do not go in the report.
 
@@ -78,9 +79,9 @@ The rules differ by role. Decide the role first, then open the matching checklis
 
 | Role | Typical component | Checklist |
 | --- | --- | --- |
-| OpenID Provider / authorization server | Ory Hydra and its config | `references/oauth-oidc-checklist.md` §1, `references/ory-kratos-hydra-checklist.md` §1 |
-| Identity provider | Ory Kratos and its config | `references/ory-kratos-hydra-checklist.md` §2 |
-| Login and consent app | The custom UI that accepts Hydra challenges | `references/ory-kratos-hydra-checklist.md` §3, `references/oauth-oidc-checklist.md` §1 "Consent and logout" |
+| OpenID Provider / authorization server | The service that issues tokens, and its config | `references/oauth-oidc-checklist.md` §1, `references/authentication-authorization-data-checklist.md` §7 |
+| Identity provider | The service that holds accounts and runs login, and its config | `references/authentication-authorization-data-checklist.md` §1, §2, §7 |
+| Login and consent app | A custom UI the authorization server hands login and consent to | `references/oauth-oidc-checklist.md` §1 "Login and consent app" and "Consent and logout" |
 | OAuth client / relying party | Backend-for-frontend, web app, mobile app | `references/oauth-oidc-checklist.md` §2 |
 | Resource server | Any API that accepts access tokens | `references/oauth-oidc-checklist.md` §3 |
 | Any of the above | Sessions, authorization, personal data, logs | `references/authentication-authorization-data-checklist.md` |
@@ -188,7 +189,7 @@ When this skill runs automatically on a pull request:
 | Reporting the same accepted risk every run | Check the tracked list. Repeated noise teaches people to ignore the review. |
 | Blocking a correct fix over an old flaw nearby | Label it Pre-existing. It gets a ticket, not a block. |
 | Reporting a missing document on every pull request | Report it once, as Minor, on the change that makes the document wrong. |
-| Trusting Ory defaults | Several defaults are unsafe for production. Read `references/ory-kratos-hydra-checklist.md`. |
+| Trusting vendor defaults | Several identity products ship defaults that are unsafe in production. Read the config schema for the version the repository pins. |
 | Answering "are we OIDC compliant?" from a code read | Only the conformance suite can answer that. Say so. |
 | Checking the happy path only | Check the reject, deny, and error branches. A redirect with no `return` after it keeps running. |
 | Calling a review with no findings "secure" | Say "no findings in the reviewed scope" and list what was not visible. |
@@ -197,7 +198,7 @@ When this skill runs automatically on a pull request:
 
 | Thought | Reality |
 | --- | --- |
-| "Hydra is certified, so we are compliant" | Certification covers Hydra. It does not cover our config, our login and consent app, or our clients. |
+| "Our provider is OpenID certified, so we are compliant" | Certification covers the product. It does not cover our config, our login and consent app, or our clients. |
 | "This is internal only, so it does not need auth" | Admin APIs with no auth are a top cause of full compromise. Check the network path. |
 | "It is only a dev setting" | Dev settings reach production through shared files. Check which file it lives in. |
 | "The frontend hides that button" | Authorization is enforced on the server, or it is not enforced. |
@@ -206,6 +207,5 @@ When this skill runs automatically on a pull request:
 ## References
 
 - `references/oauth-oidc-checklist.md` — OAuth 2.0 and OpenID Connect rules by role
-- `references/ory-kratos-hydra-checklist.md` — Ory config and the login and consent app
-- `references/authentication-authorization-data-checklist.md` — authentication, sessions, authorization, personal data, logging
+- `references/authentication-authorization-data-checklist.md` — authentication, sessions, authorization, personal data, logging, identity servers
 - `references/sources-and-tools.md` — every source, the off-the-shelf tools, and lessons from other teams

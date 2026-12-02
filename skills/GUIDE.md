@@ -33,7 +33,7 @@ Quick reference for selecting and composing skills in `skills/`.
 | Evaluating an agent system for design issues      | `agent-system-audit`          |
 | Reviewing code against quality standards          | `code-quality-rules`          |
 | Applying or citing SOLID, smells, patterns, laws  | `applying-design-principles`  |
-| Reviewing auth, OIDC, Ory, or personal-data changes | `auth-security-review`      |
+| Reviewing auth, OAuth, OIDC, or personal-data changes | `auth-security-review`      |
 | Resolving context root for a monorepo/workspace   | `resolve-repo-context`        |
 | Formatting a spec as a Jira user story            | `jira-story`                  |
 | Formatting a spec as an Asana task                | `asana-story`                 |

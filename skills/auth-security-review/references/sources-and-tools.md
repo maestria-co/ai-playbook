@@ -21,28 +21,17 @@ Where every checklist item comes from, the off-the-shelf tools that sit beside t
 
 **ASVS levels:** L1 is the minimum for any application. L2 is what most applications should aim for. L3 is for the highest-risk systems. The checklists require L1 and L2, because an auth service holds personal data and credentials.
 
-## 2. Ory documentation
+## 2. Vendor documentation and certification
 
 | Topic | Link |
 | --- | --- |
-| Docs index written for AI tools | https://www.ory.com/docs/llms.txt |
-| Hydra production guide | https://www.ory.com/docs/hydra/self-hosted/production |
-| Hydra security architecture | https://www.ory.com/docs/hydra/security-architecture |
-| Hydra secrets and key rotation | https://www.ory.com/docs/hydra/self-hosted/secrets-key-rotation |
-| Hydra config schema | https://github.com/ory/hydra/blob/master/spec/config.json |
-| Custom login and consent flow | https://www.ory.com/docs/oauth2-oidc/custom-login-consent/flow |
-| Kratos production guide | https://www.ory.com/docs/kratos/guides/production |
-| Kratos security concepts | https://www.ory.com/docs/kratos/concepts/security |
-| Kratos secret rotation | https://www.ory.com/docs/kratos/guides/secret-key-rotation |
-| Kratos cookie settings | https://www.ory.com/docs/kratos/guides/configuring-cookies |
-| Kratos config schema | https://github.com/ory/kratos/blob/master/embedx/config.schema.json |
-| OpenID certified implementations (Hydra is listed as a certified OpenID Provider) | https://openid.net/certification/ |
+| OpenID certified implementations | https://openid.net/certification/ |
 
-The docs index also points to an Ory Docs MCP server for looking up a single page.
+OpenID certification covers a product's own code under the profiles it was tested with. It does not cover a deployment's config, its login and consent app, or its clients. That is why `SKILL.md` lists "Our provider is OpenID certified, so we are compliant" as a red flag.
 
-Hydra's certification covers Hydra's own code under the profiles it was tested with. It does not cover a deployment's config, its login and consent app, or its clients. That is why `SKILL.md` lists "Hydra is certified, so we are compliant" as a red flag.
+When the repository uses an off-the-shelf identity product, read its production hardening guide and its config schema for the version the repository pins. Product-specific checks belong in a skill or checklist in that repository, not here.
 
-When a checklist item and the Ory docs for the pinned version disagree, the Ory docs win. Report the mismatch so the checklist gets fixed.
+When a checklist item and the vendor docs for the pinned version disagree, the vendor docs win. Report the mismatch so the checklist gets fixed.
 
 ## 3. Off-the-shelf tools
 
@@ -74,7 +63,7 @@ Use these before writing anything custom. None of them is replaced by this skill
 
 ### Community "security engineer" skills
 
-Several exist on public skill registries. They are generic and unverified. Read one fully before installing it, because an unreviewed skill is a supply-chain risk in its own right. No published skill covering Ory was found, which is why this skill exists.
+Several exist on public skill registries. They are generic and unverified. Read one fully before installing it, because an unreviewed skill is a supply-chain risk in its own right. None reviewed auth config and login and consent code against cited standards, which is why this skill exists.
 
 ## 4. What other teams learned
 
@@ -99,6 +88,7 @@ These are practitioner write-ups without published data. Treat their numbers as 
 
 ## 5. Keeping this skill current
 
-- When Ory or a standard publishes a new version, re-read the linked page and update the checklist item and its citation together.
+- When a standard publishes a new version, re-read the linked page and update the checklist item and its citation together.
 - When a real review finds a flaw no checklist item covers, add the item with its source.
 - Facts about one repository (its roles, its accepted risks, its open security tickets) belong in that repository's `.context/`, not here.
+- Checks for one product (an identity server's config keys, defaults, and APIs) belong in a skill in the repository that runs it, not here.

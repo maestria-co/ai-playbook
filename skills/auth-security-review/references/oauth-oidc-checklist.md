@@ -17,9 +17,9 @@ Rules grouped by the role a component plays. Each item names its source so a fin
 
 ## 1. Authorization server / OpenID Provider
 
-With Ory, Hydra plays this role. Most items are checked in Hydra's config and in each client's registration. The config keys are in `ory-kratos-hydra-checklist.md` §1.
+Most items are checked in the authorization server's config and in each client's registration. When the repository ships a product-specific checklist, it names the config keys.
 
-The "Consent and logout" items are the exception. The custom login and consent app implements them, so check them in that app's code.
+The "Login and consent app" and "Consent and logout" items are the exception. When a custom app implements login and consent, check them in that app's code.
 
 ### Redirects
 
@@ -53,12 +53,30 @@ The "Consent and logout" items are the exception. The custom login and consent a
 - [ ] Access tokens carry the least privilege needed and are restricted to an audience. (RFC 9700 §2.3)
 - [ ] Users can revoke refresh tokens and consents. (ASVS 10.4.9 L2, ASVS 10.7.3 L2)
 - [ ] Clients cannot choose their own `client_id` or other values that could be mistaken for a real user's subject. (RFC 9700 §2.6)
+- [ ] When third-party clients exist, they receive pairwise subject identifiers, so they cannot match users across apps. (OIDC Core §8)
 
 ### Client authentication
 
 - [ ] Confidential clients authenticate on every back-channel request: token, revocation, introspection. (ASVS 10.4.10 L2, RFC 9700 §2.5)
 - [ ] Public clients (browser and mobile apps) hold no client secret. (RFC 8252 §8.5)
 - [ ] Asymmetric client authentication (`private_key_jwt` or mutual TLS) is preferred over shared secrets. (RFC 9700 §2.5, ASVS 10.4.16 L3)
+
+### Login and consent app
+
+Applies when the authorization server hands login and consent to a custom app. The product's certification does not cover this code.
+
+- [ ] The app reads the pending login or consent request from the authorization server with the challenge it was given. It trusts nothing else in the query string or form.
+- [ ] Login is accepted only after the user authenticated in this request, or when the authorization server reports that it can skip login.
+- [ ] The subject sent back comes from the server-side session, never from a form field or query parameter. It is the stable account ID, never an email, phone, or username, which can change or be reassigned. (ASVS 10.5.2 L2)
+- [ ] Granted scopes are only those that were both requested and approved. **How to check:** the submitted scopes are intersected with the requested scopes from the request re-read from the authorization server. A value taken straight from the form body fails this item. (RFC 9700 §2.3, ASVS 10.4.11 L2)
+- [ ] Granted audiences come only from the re-read request. (RFC 9700 §2.3)
+- [ ] Every claim an API authorizes on (user ID, tenant ID, role) is looked up on the server from the authenticated subject. Never from the form, a cookie, or the browser session. (ASVS 10.3.2 L2)
+- [ ] Every path that issues tokens, including one that skips the consent screen, sets the same claims. A token missing a required claim is never issued.
+- [ ] Each ID token claim is included only when its scope was granted. (OIDC Core §5.4)
+- [ ] Remembered logins and consents expire after a finite time that is written down. (ASVS 10.7.2 L2)
+- [ ] Every reject or redirect branch returns straight after responding. A missing `return` lets execution continue into the accept path.
+- [ ] The browser is sent only to the redirect URL the authorization server returned.
+- [ ] Login, consent, and registration pages cannot be framed: `Content-Security-Policy: frame-ancestors 'none'`. (ASVS 3.4.6 L2)
 
 ### Consent and logout
 
