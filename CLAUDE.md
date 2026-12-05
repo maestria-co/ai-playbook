@@ -48,6 +48,7 @@ Pick a skill directly based on your task:
 | Sync `.context/` docs with codebase         | `context-review`         | `skills/context-review/SKILL.md`         |
 | Write or evaluate a SKILL.md file           | `writing-skills`         | `skills/writing-skills/SKILL.md`         |
 | Apply or cite SOLID, smells, patterns, laws | `applying-design-principles` | `skills/applying-design-principles/SKILL.md` |
+| Review auth, OAuth, OIDC, or personal-data changes | `auth-security-review` | `skills/auth-security-review/SKILL.md` |
 
 ## Agents
 
