@@ -52,15 +52,28 @@ INDEX_DOCS = ["CLAUDE.md", os.path.join("skills", "GUIDE.md")]
 # `initialize-repo` installs into a consumer repo. Two copies drift, and the
 # copy consumers get would be the one nobody ran — so the check that each pair
 # is byte-identical runs in CI rather than relying on memory.
+#
+# Byte-identity and executability are separate properties. Tying them together
+# meant only executable files could be paired, which silently excluded the one
+# pair most likely to drift: META.md, the layout spec itself. It drifted twice
+# during PR #39 and had to be re-copied by hand both times.
 TEMPLATE = os.path.join("skills", "_shared", "context_template")
 SHIPPED_PAIRS = [
+    # (this repo's copy, the template's copy, must be executable)
     (
         os.path.join(".githooks", "commit-msg"),
         os.path.join(TEMPLATE, "githooks", "commit-msg"),
+        True,
     ),
     (
         os.path.join("scripts", "check-context-layout.sh"),
         os.path.join(TEMPLATE, "scripts", "check-context-layout.sh"),
+        True,
+    ),
+    (
+        os.path.join(".context", "META.md"),
+        os.path.join(TEMPLATE, "context", "META.md"),
+        False,
     ),
 ]
 
@@ -165,8 +178,8 @@ def validate():
             if not os.path.exists(os.path.join(REPO, ref)):
                 errors.append(f"[{doc}] Stale reference, path does not exist: {ref}")
 
-    # Every shipped pair must stay byte-identical and executable
-    for rel_a, rel_b in SHIPPED_PAIRS:
+    # Every shipped pair must stay byte-identical; only some must be executable
+    for rel_a, rel_b, must_execute in SHIPPED_PAIRS:
         name = os.path.basename(rel_a)
         paths = [os.path.join(REPO, rel_a), os.path.join(REPO, rel_b)]
         missing = [r for r, p in zip((rel_a, rel_b), paths) if not os.path.isfile(p)]
@@ -178,9 +191,10 @@ def validate():
             errors.append(
                 f"[shipped] {name} copies have drifted: {rel_a} != {rel_b}"
             )
-        for r, p in zip((rel_a, rel_b), paths):
-            if not os.access(p, os.X_OK):
-                errors.append(f"[shipped] Not executable: {r}")
+        if must_execute:
+            for r, p in zip((rel_a, rel_b), paths):
+                if not os.access(p, os.X_OK):
+                    errors.append(f"[shipped] Not executable: {r}")
 
     # .context/ layout — delegated, not reimplemented.
     #
@@ -192,10 +206,21 @@ def validate():
     if not os.path.isfile(layout):
         errors.append("[.context] scripts/check-context-layout.sh not found")
     else:
-        proc = subprocess.run(
-            [layout, os.path.join(REPO, ".context")],
-            capture_output=True, text=True,
-        )
+        # A non-executable or unrunnable script raises here. Report it as an
+        # error instead of letting the traceback escape: the crash happened
+        # before main() printed anything, so it buried the findings already
+        # collected — including the [shipped] Not executable line that names
+        # this exact cause.
+        try:
+            proc = subprocess.run(
+                [layout, os.path.join(REPO, ".context")],
+                capture_output=True, text=True,
+            )
+        except OSError as exc:
+            errors.append(
+                f"[.context] cannot run scripts/check-context-layout.sh: {exc}"
+            )
+            return errors, warnings
         for line in proc.stdout.splitlines():
             if line.startswith("ERROR: "):
                 errors.append(f"[.context] {line[7:]}")
