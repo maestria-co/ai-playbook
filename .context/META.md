@@ -1,3 +1,14 @@
+---
+# Version of the layout spec this file states. The checker compares it against
+# the installed template's, so a repo can be told its rulebook is behind
+# instead of a human noticing a diff nobody runs.
+#
+# Bump this in the TEMPLATE whenever section 2 changes meaning. Do not edit it
+# in a repo's own copy: META.md is a pure copy with no per-repo content, and
+# `context-review` re-syncs it wholesale.
+context_spec_version: 1
+---
+
 # .context/ Maintenance Guide
 
 This file tells you (human or AI agent) how to maintain the `.context/` directory so it stays useful and doesn't rot.
