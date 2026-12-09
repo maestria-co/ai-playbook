@@ -3,6 +3,11 @@ name: validate
 on:
   push:
   pull_request:
+  # Manual trigger. On 2026-12-07 an Actions incident left three pushes in
+  # startup_failure and created no run at all for three merges to main, so
+  # main had no recorded verdict and no way to ask for one without pushing a
+  # commit nobody needed.
+  workflow_dispatch:
 
 # Least privilege: this job only reads the checkout.
 permissions:
