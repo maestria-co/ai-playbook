@@ -33,3 +33,9 @@ jobs:
       # lines) is what context-review depends on.
       - name: Check .context/ layout
         run: ./scripts/check-context-layout.sh
+
+      # Fixtures for the checker. It carries two rule sets, a .git-boundary
+      # branch and a spec-version comparison; running it against this repo
+      # alone exercises one path through it.
+      - name: Test the layout checker
+        run: ./scripts/test-check-context-layout.sh
