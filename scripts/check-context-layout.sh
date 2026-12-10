@@ -142,4 +142,33 @@ if [ "$shape" = aggregate ]; then
   done
 fi
 
+# --- Is this repo's rulebook behind the kit it was built from?
+# ---
+# META.md and this script are pure copies handed out at init time. When the
+# kit's spec changes, an already-initialized repo keeps the old pair and
+# nothing says so — the gap that let four repos drift before anyone looked.
+# Compare the declared spec version against the installed template's.
+#
+# Quiet when the template is not findable: a CI runner has no kit installed,
+# and a repo must not fail its own build over an absent upstream. That is a
+# real limitation, not an oversight — it means staleness is caught on a
+# developer machine or during `context-review`, never in a consumer's CI.
+spec_version_of() {
+  [ -f "$1" ] || return 1
+  sed -n 's/^context_spec_version:[[:space:]]*\([0-9]*\).*/\1/p' "$1" | head -1
+}
+
+local_spec=$(spec_version_of "$ctx/META.md")
+for base in "${COPILOT_HOME:-$HOME/.copilot}" "${CLAUDE_HOME:-$HOME/.claude}"; do
+  candidate="$base/skills/_shared/context_template/context/META.md"
+  [ -f "$candidate" ] || continue
+  template_spec=$(spec_version_of "$candidate")
+  if [ -z "$local_spec" ]; then
+    warn "META.md declares no context_spec_version — it predates versioning and is behind template v${template_spec}; run context-review to re-sync"
+  elif [ "$local_spec" -lt "$template_spec" ] 2>/dev/null; then
+    warn "META.md is spec v${local_spec}, installed template is v${template_spec} — run context-review to re-sync"
+  fi
+  break
+done
+
 exit $([ "$errors" -gt 0 ] && echo 1 || echo 0)

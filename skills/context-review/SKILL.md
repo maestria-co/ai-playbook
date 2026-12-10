@@ -78,11 +78,33 @@ that matters — it is what stops the findings below from being wrong.
 If the script is absent, the repo predates it — copy it from the template at
 `<template_dir>/scripts/check-context-layout.sh` and run it.
 
+**Re-sync the pure copies first.** Two files are handed out at init time with
+no per-repo content, so a repo keeps whatever version it was built from and
+nothing says so. Replace both from the template whenever they differ:
+
+```bash
+diff -q .context/META.md "<template_dir>/context/META.md" \
+  || cp "<template_dir>/context/META.md" .context/META.md
+diff -q scripts/check-context-layout.sh "<template_dir>/scripts/check-context-layout.sh" \
+  || cp "<template_dir>/scripts/check-context-layout.sh" scripts/check-context-layout.sh
+```
+
+A `META.md is spec vN, installed template is vM` warning from the checker is
+exactly this. Overwriting is safe **only** for these two — they are pure
+copies. Never do it to `workflows/pull-requests.md`, which carries a
+per-repo Repo Configuration block, or to any `.context/` document the repo
+has written content into.
+
+Re-run the checker after re-syncing: a newer spec may assert rules the old
+one did not, so the first run's findings are stale.
+
 **Fix the mechanical findings. Report the rest.**
 
 | Finding | Action |
 |---|---|
 | `missing required file: META.md` | Copy from `<template_dir>/context/META.md`. Pure copy, no placeholders |
+| `META.md is spec vN, installed template is vM` | Re-sync both pure copies — see above |
+| `META.md declares no context_spec_version` | Same: the repo predates versioning |
 | `missing required file: workflows/pull-requests.md` | Copy from the template, then fill the Repo Configuration block from evidence — see `initialize-repo` Step 3a |
 | `<base>/ has no README.md` | Write one: a short index linking each file already in that folder |
 | `missing <base>.md` | Create it as part of the step for that file below |
