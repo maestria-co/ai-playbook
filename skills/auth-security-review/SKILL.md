@@ -180,6 +180,8 @@ When this skill runs automatically on a pull request:
 - Post one comment. On a new push, update that comment. Do not add another.
 - Run Step 1 first, so pull requests with no auth changes cost almost nothing.
 
+The reusable workflow that runs it is `.github/workflows/auth-security-review.yml` in this repository. Each Maestria repository calls it from a workflow of the same name, and the final message of the run becomes the comment.
+
 ## Common Mistakes
 
 | Mistake | Fix |

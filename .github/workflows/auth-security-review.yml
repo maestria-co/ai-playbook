@@ -1,0 +1,102 @@
+name: Auth security review
+
+# Reusable workflow. A Maestria repo calls it from its own
+# .github/workflows/auth-security-review.yml on every pull request. It runs the
+# auth-security-review skill (skills/auth-security-review/SKILL.md) against the
+# pull request and posts the report as one comment, which later pushes update.
+#
+# Why one reusable workflow: the wiring lives here once, and each repo carries a
+# short caller. Why the skill is copied into $HOME: on pull requests the action
+# replaces the checkout's .claude/ with the base branch's copy, because a pull
+# request could plant hooks there. $HOME is out of the pull request's reach, and
+# Claude Code loads user skills from $HOME/.claude/skills.
+#
+# Claude gets read-only tools. A plain gh step posts the comment, so the model
+# never holds a GitHub write token.
+
+on:
+  workflow_call:
+    secrets:
+      CLAUDE_CODE_OAUTH_TOKEN:
+        description: Token from `claude setup-token`. Runs draw on that subscription.
+        required: true
+
+jobs:
+  review:
+    name: Auth security review
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      pull-requests: write # post and update the one review comment
+      id-token: write # the action authenticates as the Claude GitHub App with this
+    steps:
+      # Pinned to a commit SHA, not a tag. Tags are mutable: a retagged action
+      # would otherwise run with our token.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # the review diffs against the base branch
+          persist-credentials: false
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: maestria-co/ai-playbook
+          ref: main
+          path: .ai-playbook
+          persist-credentials: false
+
+      - name: Install the skill where the pull request cannot touch it
+        run: |
+          mkdir -p "$HOME/.claude/skills"
+          cp -r .ai-playbook/skills/auth-security-review "$HOME/.claude/skills/"
+          rm -rf .ai-playbook
+
+      - name: Run the review
+        id: review
+        uses: anthropics/claude-code-action@d305b0f28abc435c6c13fb5a49abec683fbfc74f # v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          prompt: |
+            /auth-security-review
+
+            Pull request mode. Review pull request #${{ github.event.pull_request.number }} in ${{ github.repository }}.
+            The pull request is checked out. Its base branch is `${{ github.event.pull_request.base.ref }}`.
+            Run `git diff origin/${{ github.event.pull_request.base.ref }}...HEAD` to see the change.
+            Your final message is posted to the pull request as is. Make it the report and nothing else.
+          # default mode denies every tool not listed here, and Read, Grep, and
+          # Glob need no listing. Nothing here can write or reach the network.
+          claude_args: |
+            --permission-mode default
+            --allowedTools "Bash(git diff:*),Bash(git log:*),Bash(git show:*)"
+            --max-turns 40
+
+      # One comment per pull request, found by the marker on its first line. A
+      # pull request with no auth changes gets no comment, unless an earlier push
+      # already had one; then that comment is updated so it does not go stale.
+      - name: Post the report as one comment
+        if: always() && steps.review.outputs.execution_file != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          EXECUTION_FILE: ${{ steps.review.outputs.execution_file }}
+        run: |
+          marker='<!-- auth-security-review -->'
+          body="$(jq -r '[.[] | select(.type == "result")] | last | .result // empty' "$EXECUTION_FILE")"
+          if [ -z "$body" ]; then
+            body="The auth security review did not finish. See the workflow run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          fi
+          existing="$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" --paginate \
+            --jq ".[] | select(.body | startswith(\"$marker\")) | .id" | head -n 1)"
+          case "$body" in
+            "auth-security-review: no auth"*)
+              if [ -z "$existing" ]; then
+                echo "No auth changes and no earlier comment. Nothing to post."
+                exit 0
+              fi ;;
+          esac
+          printf '%s\n\n%s\n' "$marker" "$body" > "$RUNNER_TEMP/comment.md"
+          if [ -n "$existing" ]; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$existing" -F body=@"$RUNNER_TEMP/comment.md" > /dev/null
+          else
+            gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" -F body=@"$RUNNER_TEMP/comment.md" > /dev/null
+          fi
