@@ -237,7 +237,7 @@ Run once to install hooks:
 
 ### How It Works
 
-1. **Manager reads state:** Step 0 loads `~/.copilot/active-tasks.json` and checks for task ID mentions
+1. **Manager reads state (Copilot CLI only):** Step 0 loads `~/.copilot/active-tasks.json` and checks for task ID mentions. Under Claude Code this step is skipped — the hooks that maintain that file do not fire there; the task is resolved from `.context/tasks/<TASK-ID>/plan.md` and the branch name
 2. **Hooks write state:** Update timestamps on session start/end, auto-register new tasks, auto-archive old tasks
 3. **Mention task ID anywhere:** Manager auto-resumes that task
 4. **No interruptions:** Manager never blocks your workflow unless you explicitly ask

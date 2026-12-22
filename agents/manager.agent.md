@@ -23,6 +23,12 @@ Run these steps once at the start of a new conversation. No exceptions.
 
 ### 0. Check Active Tasks
 
+**Copilot CLI only.** `~/.copilot/active-tasks.json` is maintained by Copilot
+CLI hooks, which never fire in Claude Code. Under Claude Code skip this step
+entirely and resolve the task from `.context/tasks/<TASK-ID>/plan.md` and the
+current branch name — reading a registry no hook has updated yields task state
+that is stale and confidently wrong.
+
 Read `~/.copilot/active-tasks.json` directly to enable task auto-resume.
 
 **Implementation:**
