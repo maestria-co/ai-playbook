@@ -159,7 +159,11 @@ repos ended up with six different shapes.
 
 **Universal files (copy verbatim from template):**
 
-- `META.md`
+- `META.md` — kit-owned. Replaced wholesale on every spec upgrade, so nothing
+  repo-specific may be written into it (ADR-007)
+- `README.md` — the repo-owned counterpart, shipped as a stub. This is where
+  anything specific to *this* repo's `.context/` goes. Leave its `TODO`
+  markers if there is nothing to say yet; do not delete the file
 - `decisions/README.md`
 - `decisions/ADR-001-example-decision.md`
 - `retrospectives/README.md`
@@ -241,6 +245,13 @@ without the kit installed:
 
 ```
 <template_dir>/scripts/check-context-layout.sh → scripts/check-context-layout.sh
+```
+
+Copy the migration notes too — without them the repo can be told it is behind
+and have nothing describing how to catch up:
+
+```
+<template_dir>/migrations/ → .context/migrations/
 ```
 
 `chmod +x` it and **run it**. A fresh `.context/` must pass — if it does not,
