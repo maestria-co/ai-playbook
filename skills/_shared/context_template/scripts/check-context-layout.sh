@@ -153,22 +153,54 @@ fi
 # and a repo must not fail its own build over an absent upstream. That is a
 # real limitation, not an oversight — it means staleness is caught on a
 # developer machine or during `context-review`, never in a consumer's CI.
+# Extracts the raw declared value, not just its digits. Capturing [0-9]* made a
+# typo like `context_spec_version: abc` return empty, which read as "declares no
+# version" — so a malformed value was indistinguishable from an absent one and
+# the non-numeric error below could never fire. Callers validate the shape.
 spec_version_of() {
   [ -f "$1" ] || return 1
-  sed -n 's/^context_spec_version:[[:space:]]*\([0-9]*\).*/\1/p' "$1" | head -1
+  sed -n 's/^context_spec_version:[[:space:]]*\([^[:space:]]*\).*/\1/p' "$1" | head -1
 }
 
 local_spec=$(spec_version_of "$ctx/META.md")
+
+# Take the HIGHEST version across every install, not the first file found.
+# Both tool homes can hold a template, and installing to one leaves the other
+# behind — `./install.sh --claude` does not touch ~/.copilot. Breaking on the
+# first candidate meant a stale install masked a current one and reported
+# "behind template v" with no number, which is also how an out-of-date repo
+# silently passed: `[ 1 -lt "" ]` errors, the 2>/dev/null swallowed it, and the
+# branch was skipped. A candidate that declares no version is a stale install,
+# not an answer.
+template_spec=""
 for base in "${COPILOT_HOME:-$HOME/.copilot}" "${CLAUDE_HOME:-$HOME/.claude}"; do
   candidate="$base/skills/_shared/context_template/context/META.md"
   [ -f "$candidate" ] || continue
-  template_spec=$(spec_version_of "$candidate")
-  if [ -z "$local_spec" ]; then
-    warn "META.md declares no context_spec_version — it predates versioning and is behind template v${template_spec}; run context-review to re-sync"
-  elif [ "$local_spec" -lt "$template_spec" ] 2>/dev/null; then
-    warn "META.md is spec v${local_spec}, installed template is v${template_spec} — run context-review to re-sync"
-  fi
-  break
+  found=$(spec_version_of "$candidate")
+  case "$found" in
+    ''|*[!0-9]*) continue ;;   # absent or not a number: stale install, keep looking
+  esac
+  [ -z "$template_spec" ] || [ "$found" -gt "$template_spec" ] && template_spec="$found"
 done
+
+# No install declares a version, so there is nothing to compare against. Quiet
+# by design — see the note above about never failing a build over an absent
+# upstream.
+case "$template_spec" in
+  ''|*[!0-9]*) : ;;
+  *)
+    if [ -z "$local_spec" ]; then
+      warn "META.md declares no context_spec_version — it predates versioning and is behind template v${template_spec}; run context-review to re-sync"
+    else
+      case "$local_spec" in
+        *[!0-9]*)
+          err "META.md has a non-numeric context_spec_version '${local_spec}' — expected an integer" ;;
+        *)
+          [ "$local_spec" -lt "$template_spec" ] &&
+            warn "META.md is spec v${local_spec}, installed template is v${template_spec} — run context-review to re-sync" ;;
+      esac
+    fi
+    ;;
+esac
 
 exit $([ "$errors" -gt 0 ] && echo 1 || echo 0)
