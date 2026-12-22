@@ -18,6 +18,26 @@ trap 'rm -rf "$TMP"' EXIT
 pass=0
 fail=0
 
+# Kit installs the case runs against. Without these the suite inherits whatever
+# is really installed in ~/.claude and ~/.copilot, so a result depends on the
+# developer's machine — and the spec-version cases could not be written at all.
+# Default: neither declares a version, so the comparison stays quiet and the
+# layout cases are unaffected by it.
+kit() { # $1 = copilot version (empty for none), $2 = claude version
+  for pair in "cop $1" "cla $2"; do
+    set -- $pair
+    rm -rf "$TMP/$1"
+    mkdir -p "$TMP/$1/skills/_shared/context_template/context"
+    if [ -n "${2:-}" ]; then
+      printf -- '---\ncontext_spec_version: %s\n---\n' "$2" \
+        > "$TMP/$1/skills/_shared/context_template/context/META.md"
+    else
+      printf 'no version declared\n' \
+        > "$TMP/$1/skills/_shared/context_template/context/META.md"
+    fi
+  done
+}
+
 # Build a tree. $1 = shape (or "none"), $2 = extra setup eval'd in the repo dir.
 build() {
   rm -rf "$TMP/repo"
@@ -41,7 +61,7 @@ case_() {
   local name=$1 want=$2 phrase=$3 shape=$4 setup=${5:-}
   build "$shape" "$setup"
   local out rc
-  out=$("$CHK" .context 2>&1); rc=$?
+  out=$(COPILOT_HOME="$TMP/cop" CLAUDE_HOME="$TMP/cla" "$CHK" .context 2>&1); rc=$?
   local ok=1
   [ "$rc" = "$want" ] || ok=0
   [ -n "$phrase" ] && { echo "$out" | grep -q -- "$phrase" || ok=0; }
@@ -54,6 +74,8 @@ case_() {
     printf '%s\n' "$out" | sed 's/^/        /'
   fi
 }
+
+kit "" ""          # neither install declares a version: comparison quiet
 
 echo "Should pass:"
 case_ "project node with a .git"            0 "" project
@@ -84,6 +106,25 @@ case_ "overview named project-overview.md"  1 "project-overview.md is drift" pro
 case_ "missing META.md"                     1 "META.md" project 'rm .context/META.md'
 case_ "retrospectives over the cap"         1 "max 10" project \
   'for i in $(seq 1 11); do touch .context/retrospectives/e$i.md; done'
+
+echo "Spec version:"
+# A stale install of the other tool must not mask a current one, and must not
+# silently skip the comparison. Regression cases for the empty-version bug.
+kit "" 2
+case_ "behind: stale copilot, claude v2" 0 "installed template is v2" project \
+  'printf -- "---\ncontext_spec_version: 1\n---\n" > .context/META.md'
+case_ "unversioned repo names the real version" 0 "behind template v2" project \
+  'printf "no version\n" > .context/META.md'
+kit 1 2
+case_ "highest install wins, repo current" 0 "" project \
+  'printf -- "---\ncontext_spec_version: 2\n---\n" > .context/META.md'
+kit "" ""
+case_ "no install versioned stays quiet" 0 "" project \
+  'printf -- "---\ncontext_spec_version: 1\n---\n" > .context/META.md'
+kit "" 2
+case_ "non-numeric version is an error" 1 "non-numeric context_spec_version" project \
+  'printf -- "---\ncontext_spec_version: abc\n---\n" > .context/META.md'
+kit "" ""
 
 printf '\n%s passed, %s failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
