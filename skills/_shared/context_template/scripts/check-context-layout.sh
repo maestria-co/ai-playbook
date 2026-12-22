@@ -173,6 +173,7 @@ local_spec=$(spec_version_of "$ctx/META.md")
 # branch was skipped. A candidate that declares no version is a stale install,
 # not an answer.
 template_spec=""
+template_meta=""
 for base in "${COPILOT_HOME:-$HOME/.copilot}" "${CLAUDE_HOME:-$HOME/.claude}"; do
   candidate="$base/skills/_shared/context_template/context/META.md"
   [ -f "$candidate" ] || continue
@@ -180,7 +181,10 @@ for base in "${COPILOT_HOME:-$HOME/.copilot}" "${CLAUDE_HOME:-$HOME/.claude}"; d
   case "$found" in
     ''|*[!0-9]*) continue ;;   # absent or not a number: stale install, keep looking
   esac
-  [ -z "$template_spec" ] || [ "$found" -gt "$template_spec" ] && template_spec="$found"
+  if [ -z "$template_spec" ] || [ "$found" -gt "$template_spec" ]; then
+    template_spec="$found"
+    template_meta="$candidate"
+  fi
 done
 
 # No install declares a version, so there is nothing to compare against. Quiet
@@ -202,5 +206,24 @@ case "$template_spec" in
     fi
     ;;
 esac
+
+# --- ADR-007 postcondition: META.md is kit-owned.
+# ---
+# At the same spec version the repo's copy must be byte-identical to the
+# template's. A difference means either repo-authored content still living in a
+# file the kit overwrites — the drift migrations/v1-to-v2.md exists to fix — or
+# a migration that was reported done and was not.
+#
+# Only meaningful at equal versions: when the repo is behind, a difference is
+# expected and the "behind template" warning above already says so.
+#
+# Needs a template, so this is a developer-machine and context-review check,
+# never a consumer's CI. Same limitation as the version comparison, and for the
+# same reason.
+if [ -n "$template_meta" ] && [ -f "$ctx/META.md" ] &&
+   [ "$local_spec" = "$template_spec" ] &&
+   ! cmp -s "$ctx/META.md" "$template_meta"; then
+  warn "META.md differs from the installed template at the same spec version (v${local_spec}) — move any repo-authored section to .context/README.md and re-sync; see migrations/v1-to-v2.md"
+fi
 
 exit $([ "$errors" -gt 0 ] && echo 1 || echo 0)

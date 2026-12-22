@@ -10,16 +10,39 @@ Unlike code, this directory captures the **why** behind decisions and the **what
 
 ```
 .context/
-  README.md               ← This file: how the context system works
-  overview.md     ← High-level project description (start here)
+  README.md               ← This file. Repo-owned: the kit never overwrites it
+  META.md                 ← Kit-owned layout spec. Replaced wholesale on upgrade
+  overview.md             ← High-level project description (start here)
+  architecture.md         ← Structure, install targets, verification boundary
+  standards.md            ← Naming, error handling, code style
+  testing.md              ← How this repo verifies itself
   decisions/
-    README.md             ← ADR index and format guide
-    ADR-001-*.md          ← Architecture Decision Records
+    README.md             ← ADR index
+    ADR-NNN-*.md          ← Architecture Decision Records
   retrospectives/
     README.md             ← How the retro log works
     template.md           ← Template for new retro entries
-    YYYY-MM-DD.md         ← Daily/weekly retro log entries
+    <dated>.md            ← Entries, max 10; archive/ holds the rest
+  tasks/
+    <TASK-ID>/plan.md     ← Per-task handoff document
+  workflows/
+    pull-requests.md      ← PR title and description format
+  cache/
+    context_update.md     ← Last context-review run
 ```
+
+**Why `README.md` and `META.md` are both here.** `META.md` answers "what does
+the kit require of any `.context/`?" and is a pure copy, replaced on every spec
+upgrade. This file answers "what does *this* repo's `.context/` look like?" and
+is never touched. Anything repo-specific written into `META.md` is lost at the
+next upgrade — see `decisions/ADR-007-context-spec-versioning.md`.
+
+**No `migrations/` here.** A consumer repo receives
+`.context/migrations/` from `initialize-repo`. This repo *authors* them, so
+they live at their source — `skills/_shared/context_template/migrations/` —
+rather than being copied into its own `.context/`.
+
+**No `domains/`.** Conditional, and this repo has no rich domain vocabulary.
 
 ---
 

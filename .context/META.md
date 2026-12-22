@@ -6,7 +6,7 @@
 # Bump this in the TEMPLATE whenever section 2 changes meaning. Do not edit it
 # in a repo's own copy: META.md is a pure copy with no per-repo content, and
 # `context-review` re-syncs it wholesale.
-context_spec_version: 1
+context_spec_version: 2
 ---
 
 # .context/ Maintenance Guide
@@ -37,7 +37,7 @@ below. `both` means required or allowed everywhere.
 |---|---|---|---|---|
 | `CLAUDE.md` / `copilot-instructions.md` | Entry point — project facts + context imports | file | both | Under 80 lines. Changes rarely. Agent reads on every task. |
 | `.context/META.md` | This file — what belongs where | file | both | The layout spec. Ships with the template. |
-| `.context/README.md` | Orientation — what this directory is and how it is used | file | both | **Optional** — not shipped in the template. Write one if newcomers need the tour; nothing requires or checks it. |
+| `.context/README.md` | Orientation — what **this** repo's `.context/` looks like | file | both | **Repo-owned, never overwritten.** Shipped as a stub. Anything repo-specific about `.context/` belongs here, not in this file — see ADR-007. |
 | `.context/overview.md` | What the project is | **always a file** | both | Tech stack, purpose, current phase. Never `project-overview.md`. |
 | `.context/architecture.md` | How the system is structured | file → folder | both | Layers, data flow, integrations. Not decisions, not code style. |
 | `.context/standards.md` | How to write code here | file → folder | project | Style, naming, error handling, patterns. |
@@ -106,6 +106,12 @@ context.
 `standards/naming.md` and friends. Promote on the threshold, never on taste —
 splitting a 120-line file into four 30-line files is harder to read, not
 easier.
+
+**This file is kit-owned.** It is a pure copy, replaced wholesale on every spec
+upgrade, so anything written into it is lost at the next one. Repo-specific
+notes about `.context/` go in `.context/README.md`, which the kit never
+touches. The version in the frontmatter is a monotonic integer — never
+fractional — and each bump ships a migration note. See ADR-007.
 
 **`always a file`** / **`always a folder`** do not change. `decisions/` is a
 folder because an ADR is immutable once accepted and cited by number;

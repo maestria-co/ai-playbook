@@ -78,22 +78,60 @@ that matters — it is what stops the findings below from being wrong.
 If the script is absent, the repo predates it — copy it from the template at
 `<template_dir>/scripts/check-context-layout.sh` and run it.
 
-**Re-sync the pure copies first.** Two files are handed out at init time with
-no per-repo content, so a repo keeps whatever version it was built from and
-nothing says so. Replace both from the template whenever they differ:
+**Then upgrade the spec, in this order.** The steps are not interchangeable —
+see `.context/decisions/ADR-007-context-spec-versioning.md`.
+
+**1. Read the repo's version first, before touching anything.**
 
 ```bash
-diff -q .context/META.md "<template_dir>/context/META.md" \
-  || cp "<template_dir>/context/META.md" .context/META.md
+local_spec=$(sed -n 's/^context_spec_version:[[:space:]]*\([^[:space:]]*\).*/\1/p' \
+               .context/META.md | head -1)
+template_spec=$(sed -n 's/^context_spec_version:[[:space:]]*\([^[:space:]]*\).*/\1/p' \
+               "<template_dir>/context/META.md" | head -1)
+```
+
+**No key means v0**, not v1 — the repo has not opted in. An empty
+`local_spec` is therefore `0`.
+
+This read must happen *before* the re-sync. The re-sync overwrites `META.md`
+and destroys the evidence of where the repo started, and a gap that cannot be
+computed is silently treated as zero — every migration skipped while the repo
+reports itself current.
+
+**2. Apply every migration between the two, in ascending order.**
+
+`<template_dir>/migrations/vN-to-vN+1.md`. A repo at v0 against a v2 template
+runs `v0-to-v1.md` then `v1-to-v2.md`. Follow each note's steps; they are
+written to be safe to re-run. Do not skip a note because its summary sounds
+trivial — a note is allowed to say "re-sync only", and that is the note
+telling you so.
+
+If a note is missing for a step in the range, **stop and report it**. A gap in
+the sequence means the kit shipped a bump without its migration, and guessing
+what the bump required is how a repo ends up half-migrated.
+
+**3. Re-sync the two kit-owned copies.**
+
+```bash
+cp "<template_dir>/context/META.md" .context/META.md
 diff -q scripts/check-context-layout.sh "<template_dir>/scripts/check-context-layout.sh" \
   || cp "<template_dir>/scripts/check-context-layout.sh" scripts/check-context-layout.sh
 ```
 
-A `META.md is spec vN, installed template is vM` warning from the checker is
-exactly this. Overwriting is safe **only** for these two — they are pure
-copies. Never do it to `workflows/pull-requests.md`, which carries a
-per-repo Repo Configuration block, or to any `.context/` document the repo
-has written content into.
+`META.md` carries the new version in, so never hand-edit the version.
+
+Overwriting is safe for **only** these two. Never do it to
+`workflows/pull-requests.md`, which carries a per-repo Repo Configuration
+block, nor to `.context/README.md`, which is repo-owned by design, nor to any
+`.context/` document the repo has written content into.
+
+**4. Re-run the checker.** A newer spec asserts rules the old one did not, so
+the first run's findings are stale.
+
+A `META.md differs from the installed template at the same spec version`
+warning after all this means a migration was reported done and was not — most
+often repo-authored content still sitting in `META.md`. Treat it as step 2
+unfinished, not as a new finding.
 
 Re-run the checker after re-syncing: a newer spec may assert rules the old
 one did not, so the first run's findings are stale.
@@ -103,8 +141,9 @@ one did not, so the first run's findings are stale.
 | Finding | Action |
 |---|---|
 | `missing required file: META.md` | Copy from `<template_dir>/context/META.md`. Pure copy, no placeholders |
-| `META.md is spec vN, installed template is vM` | Re-sync both pure copies — see above |
-| `META.md declares no context_spec_version` | Same: the repo predates versioning |
+| `META.md is spec vN, installed template is vM` | Run the migrations for that range, then re-sync — see above |
+| `META.md declares no context_spec_version` | The repo is v0. Start at `migrations/v0-to-v1.md` |
+| `META.md differs from the installed template at the same spec version` | A migration was reported done and was not. Move any repo-authored section to `.context/README.md`, then re-sync |
 | `missing required file: workflows/pull-requests.md` | Copy from the template, then fill the Repo Configuration block from evidence — see `initialize-repo` Step 3a |
 | `<base>/ has no README.md` | Write one: a short index linking each file already in that folder |
 | `missing <base>.md` | Create it as part of the step for that file below |
@@ -217,6 +256,7 @@ triggered_by: architect-agent
 ## Summary
 
 - **Structural conformance:** pass / N errors reported
+- **Spec version:** vN → vM, migrations applied: [list, or "none — already current"]
 - **Reviewed:** `overview.md`, `domains/`, `architecture.md`, `standards.md`, `workflows/pull-requests.md`
 - **Changes made:** yes / no
 - **Files updated:**

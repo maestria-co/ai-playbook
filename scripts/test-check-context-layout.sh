@@ -29,7 +29,7 @@ kit() { # $1 = copilot version (empty for none), $2 = claude version
     rm -rf "$TMP/$1"
     mkdir -p "$TMP/$1/skills/_shared/context_template/context"
     if [ -n "${2:-}" ]; then
-      printf -- '---\ncontext_spec_version: %s\n---\n' "$2" \
+      printf -- '---\ncontext_spec_version: %s\n---\nKIT BODY\n' "$2" \
         > "$TMP/$1/skills/_shared/context_template/context/META.md"
     else
       printf 'no version declared\n' \
@@ -124,6 +124,18 @@ case_ "no install versioned stays quiet" 0 "" project \
 kit "" 2
 case_ "non-numeric version is an error" 1 "non-numeric context_spec_version" project \
   'printf -- "---\ncontext_spec_version: abc\n---\n" > .context/META.md'
+
+echo "Kit-owned META.md (ADR-007 postcondition):"
+# A repo at the same version must be byte-identical to the template. A
+# difference is repo-authored content still in a file the kit overwrites, or a
+# migration reported done that was not. This is the mobile case.
+kit "" 2
+case_ "same version, identical, stays quiet" 0 "" project \
+  'printf -- "---\ncontext_spec_version: 2\n---\nKIT BODY\n" > .context/META.md'
+case_ "same version with a repo-added section warns" 0 "differs from the installed template" project \
+  'printf -- "---\ncontext_spec_version: 2\n---\nKIT BODY\n\n## Per-Package Context\nlocal\n" > .context/META.md'
+case_ "behind reports behind, not differs" 0 "is spec v1, installed template is v2" project \
+  'printf -- "---\ncontext_spec_version: 1\n---\nOLD\n" > .context/META.md'
 kit "" ""
 
 printf '\n%s passed, %s failed\n' "$pass" "$fail"
