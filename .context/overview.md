@@ -76,9 +76,11 @@ paths above, and the tests are the two scripts named under Tech Stack.
 
 **Task ID Pattern:** `MKT-####` — see `.context/standards.md`.
 
-**Known inconsistency:** six task folders use `mje####` (`mje0003`–`mje0008`),
-including the active one. The convention and the repo disagree, and nothing
-checks it. Unresolved — do not treat either form as settled.
+**Decided 2026-12-22: `MKT-####` is the format going forward.** Six folders
+predate the decision and use `mje####` (`mje0003`–`mje0008`), including the
+in-flight `mje0008`. They stay as they are — renaming an in-flight task folder
+breaks the branch names, plan references and PR bodies that already cite it.
+Treat `mje####` as historical, never as a template for a new task.
 
 **Coding Standards:** See `.context/standards.md`.
 

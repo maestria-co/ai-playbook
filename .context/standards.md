@@ -19,7 +19,14 @@ All tasks in this repository use the following ID pattern:
 - MKT-0042
 - MKT-0150
 
-**Next available ID:** Check `.context/tasks/` and use the next sequential number.
+**Next available ID:** Check `.context/tasks/` and use the next sequential
+number. Count only `MKT-` folders — the `mje####` folders predate this
+convention and are not part of the sequence.
+
+**Historical exception.** `mje0003`–`mje0008` were created before `MKT-####`
+was settled (2026-12-22) and keep their names: the branches, plan references
+and merged PR bodies that cite them would all break on a rename. New tasks use
+`MKT-####` without exception.
 
 **Folder structure:**
 - `.context/tasks/MKT-####/plan.md`
