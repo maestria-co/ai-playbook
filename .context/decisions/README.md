@@ -15,6 +15,12 @@ When working with AI agents, context about *why* something was built a certain w
 | ID | Title | Status | Date |
 |---|---|---|---|
 | ADR-001 | Manager Agent Token Count Tradeoff | Accepted | 2026-04-21 |
+| ADR-002 | Target Level 4 AI Engineering | Accepted | 2026-11-14 |
+| ADR-003 | How Agent Evals Get Paid For | Accepted | 2026-11-14 |
+| ADR-004 | Use `claude plugin eval` Instead of Building an Eval Harness | Accepted | 2026-11-15 |
+| ADR-005 | Evaluate Skills First, by Ablation | Accepted | 2026-11-16 |
+| ADR-006 | Rename the Two Agent-Evaluation Skills | Accepted | 2026-11-16 |
+| ADR-007 | Versioning the `.context/` layout spec, and migrating between versions | Accepted | 2026-12-22 |
 
 ---
 
