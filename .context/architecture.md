@@ -13,10 +13,10 @@ code here is the validator and the installer.
 | --- | --- | --- |
 | `agents/` | 11 `*.agent.md` role definitions | Copilot CLI / Claude Code at session start |
 | `agents/_shared/` | Conventions and handoff protocol every agent follows | Referenced from each agent file |
-| `skills/` | 43 skills, one folder each with a `SKILL.md` | On demand, by name |
+| `skills/` | 44 skills, one folder each with a `SKILL.md` | On demand, by name |
 | `skills/_shared/` | Cross-skill conventions and `context_template/` | Referenced from skills; template copied by `initialize-repo` |
 | `recipes/` | End-to-end worked examples | Humans |
-| `scripts/` | `validate.py`, hook scripts, task-state library | CI, git hooks |
+| `scripts/` | `validate.py`, `check-context-layout.sh` and its fixture suite, hook scripts, task-state library | CI, git hooks |
 | `.githooks/` | `commit-msg`, `pre-push` | git, once pointed at by `core.hooksPath` |
 | `.context/` | This repo's own project context | Agents working in this repo |
 
@@ -66,6 +66,8 @@ Two oracles with different lifetimes, per
 | Oracle | Lifetime | Proves |
 | --- | --- | --- |
 | `scripts/validate.py` | standing | Nothing broke structurally |
+| `scripts/check-context-layout.sh` | standing | `.context/` matches the layout spec. The one implementation of those rules — `validate.py` shells out to it, and it ships to consumer repos |
+| `scripts/test-check-context-layout.sh` | standing | The checker itself still works. 17 fixtures, 6 pass / 11 fail |
 | Per-task checks | one task | The right thing was built |
 
 `validate.py` runs in CI and from `pre-push`. Per-task checks live beside their
@@ -86,6 +88,13 @@ would astonish a newcomer.
 every skill and agent. Nothing generates them, so they rot — which is why
 `validate.py` asserts every path they cite resolves on disk.
 
-**The `commit-msg` hook is duplicated on purpose.** One copy for this repo in
-`.githooks/`, one inside `context_template/` for consumer repos. `validate.py`
-asserts the two are byte-identical.
+**Three files are duplicated on purpose.** `commit-msg`,
+`check-context-layout.sh`, and `META.md` each ship twice — one copy this repo
+uses, one inside `context_template/` for consumer repos. `validate.py`
+registers the pairs in `SHIPPED_PAIRS` and asserts each is byte-identical.
+
+**A node declares its shape.** `context_shape` in `overview.md` is `project`
+(code lives here) or `aggregate` (no code of its own — a monorepo root,
+grouping directory, or workspace root). This repo is a `project`, so its own
+CI cannot exercise the aggregate rule set — which is why the fixture suite
+synthesizes nodes this repo will never contain.

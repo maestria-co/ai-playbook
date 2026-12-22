@@ -107,13 +107,14 @@ Skill shared conventions: `skills/_shared/conventions.md`
 
 ## Global Task Tracking
 
-Before processing any request, check for active tasks:
+**Not active under Claude Code.** The `~/.copilot/active-tasks.json` registry is
+maintained by Copilot CLI hooks (`.github/hooks/hooks.json`), which never fire
+in Claude Code — so the file goes stale and records tasks that are long done
+while missing every current one. Reading it here produces confidently wrong
+task state.
 
-1. Read `~/.copilot/active-tasks.json` directly (load file and parse JSON)
-2. Filter tasks where `repo` matches current repository root
-3. If user mentioned a task ID (e.g., "mje0006") → auto-resume that task
-4. If user said "show active" → list all active tasks for current repo
-5. Otherwise → proceed normally
+Find the current task from `.context/tasks/<TASK-ID>/plan.md` and the branch
+name instead. Both are in the repo and both are accurate.
 
-Active tasks are stored globally in `~/.copilot/active-tasks.json` and filtered by repository path.
-Hooks automatically update timestamps and archive old tasks, but Manager makes all task selection decisions.
+The instruction is retained for Copilot CLI in
+`.github/copilot-instructions.md`, where the hooks do run.
